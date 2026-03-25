@@ -1,0 +1,129 @@
+import React, { useState } from "react";
+import jsPDF from "jspdf";
+
+export default function App() {
+  const [step, setStep] = useState(0);
+  const [data, setData] = useState({
+    name: "",
+    age: "",
+    income: "",
+    assets: "",
+    marital: "single",
+  });
+  const [result, setResult] = useState(null);
+
+  // Eligibility logic
+  function runAnalysis() {
+    const income = parseFloat(data.income);
+    const assets = parseFloat(data.assets);
+    let eligible = true;
+    let issues = [];
+
+    const INCOME_LIMIT = 2829;
+    const ASSET_LIMIT = data.marital === "married" ? 3000 : 2000;
+
+    if (income > INCOME_LIMIT) {
+      eligible = false;
+      issues.push("Income exceeds limit.");
+    }
+    if (assets > ASSET_LIMIT) {
+      eligible = false;
+      issues.push("Assets exceed limit.");
+    }
+
+    setResult({ eligible, issues });
+  }
+
+  // PDF export
+  function exportPDF() {
+    const doc = new jsPDF();
+    doc.text(`Medicaid Analysis for ${data.name}`, 10, 10);
+    doc.text(`Age: ${data.age}`, 10, 20);
+    doc.text(`Income: $${data.income}`, 10, 30);
+    doc.text(`Assets: $${data.assets}`, 10, 40);
+    if (result) {
+      doc.text(
+        `Result: ${result.eligible ? "Eligible" : "Not Eligible"}`,
+        10,
+        50
+      );
+      result.issues.forEach((i, idx) => {
+        doc.text(`- ${i}`, 10, 60 + idx * 10);
+      });
+    }
+    doc.save("medicaid-report.pdf");
+  }
+
+  return (
+    <div style={{ padding: 20 }}>
+      <h1>Medicaid Planner</h1>
+
+      {step === 0 && (
+        <>
+          <label>Name</label>
+          <input
+            value={data.name}
+            onChange={(e) => setData({ ...data, name: e.target.value })}
+          />
+
+          <label>Age</label>
+          <input
+            type="number"
+            value={data.age}
+            onChange={(e) => setData({ ...data, age: e.target.value })}
+          />
+
+          <label>Monthly Income</label>
+          <input
+            type="number"
+            value={data.income}
+            onChange={(e) => setData({ ...data, income: e.target.value })}
+          />
+
+          <label>Total Assets</label>
+          <input
+            type="number"
+            value={data.assets}
+            onChange={(e) => setData({ ...data, assets: e.target.value })}
+          />
+
+          <label>Marital Status</label>
+          <select
+            value={data.marital}
+            onChange={(e) => setData({ ...data, marital: e.target.value })}
+          >
+            <option value="single">Single</option>
+            <option value="married">Married</option>
+          </select>
+
+          <button onClick={() => setStep(1)}>Analyze</button>
+        </>
+      )}
+
+      {step === 1 && (
+        <>
+          <button
+            onClick={() => {
+              runAnalysis();
+            }}
+          >
+            Run Eligibility
+          </button>
+
+          {result && (
+            <div>
+              <h2>{result.eligible ? "Likely Eligible" : "Not Eligible"}</h2>
+              {result.issues.map((i, idx) => (
+                <p key={idx}>• {i}</p>
+              ))}
+
+              <button onClick={exportPDF}>Export Report as PDF</button>
+            </div>
+          )}
+
+          <button onClick={() => setStep(0)}>Back</button>
+        </>
+      )}
+    </div>
+  );
+}
